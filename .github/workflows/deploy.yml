@@ -112,8 +112,27 @@ jobs:
       # Create directory to host the image from.
       - run: sudo mkdir -p $DEPLOY_DIR
 
-      # Build the i386 Dockerfile image.
-      - run: docker build . --tag $TAG --file ${{ github.event.inputs.DOCKERFILE_PATH }} --platform=i386
+      # Register current QEMU user-mode handlers before executing the 32-bit image build.
+      - name: Set up QEMU emulation
+        uses: docker/setup-qemu-action@v4
+
+      # Resolve Debian's current package mirror hosts on the runner and pass them into the build.
+      - name: Resolve Debian mirror addresses
+        id: debian_mirror_dns
+        shell: bash
+        run: |
+          set -euo pipefail
+          debian_ip="$(getent ahostsv4 deb.debian.org | awk 'NR == 1 { print $1 }')"
+          security_ip="$(getent ahostsv4 security.debian.org | awk 'NR == 1 { print $1 }')"
+          if [[ -z "$debian_ip" || -z "$security_ip" ]]; then
+            echo "::error::The runner could not resolve Debian package mirror hosts"
+            exit 1
+          fi
+          echo "debian_ip=$debian_ip" >> "$GITHUB_OUTPUT"
+          echo "security_ip=$security_ip" >> "$GITHUB_OUTPUT"
+
+      # Build the i386 Dockerfile image with runner-resolved Debian mirror mappings.
+      - run: docker build . --add-host=deb.debian.org:${{ steps.debian_mirror_dns.outputs.debian_ip }} --add-host=security.debian.org:${{ steps.debian_mirror_dns.outputs.security_ip }} --tag $TAG --file ${{ github.event.inputs.DOCKERFILE_PATH }} --platform=i386
       
       # Run the docker image so that we can export the container.
       # Run the Docker container with the Google Public DNS nameservers: 8.8.8.8, 8.8.4.4
