@@ -112,6 +112,10 @@ jobs:
       # Create directory to host the image from.
       - run: sudo mkdir -p $DEPLOY_DIR
 
+      # Register current QEMU user-mode handlers before executing the 32-bit image build.
+      - name: Set up QEMU emulation
+        uses: docker/setup-qemu-action@v4
+
       # Resolve the Debian archive hostname on the runner and pass it into the build.
       # The previous build failed because the BuildKit container could not resolve archive.debian.org.
       - name: Resolve Debian archive address
