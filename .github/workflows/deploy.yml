@@ -89,7 +89,10 @@ jobs:
 
   build:
     needs: guard_clause # Dependency
-    runs-on: ubuntu-latest # Image to run the worker on.
+    # Pinned to ubuntu-24.04: the ubuntu-26.04 image (now ubuntu-latest) ships Docker 29.4.2, whose
+    # default seccomp profile blocks the i386 socketcall syscall, so the i386 build has no network.
+    # See https://github.com/actions/runner-images/issues/14790
+    runs-on: ubuntu-24.04 # Image to run the worker on.
 
     env:
       TAG: "ext2-webvm-base-image" # Tag of docker image.
